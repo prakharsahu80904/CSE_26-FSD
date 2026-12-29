@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CatalogFlow — Product Management Console</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header class="topbar">
+        <div class="container topbar-inner">
+            <div>
+                <p class="eyebrow">Original Assignment 01 · MVC REST API</p>
+                <h1>CatalogFlow</h1>
+                <p class="subtitle">Manage products, search inventory, and filter by category through a live Express.js API.</p>
+            </div>
+            <button type="button" id="openAddBtn" class="btn btn-primary">+ Add Product</button>
+        </div>
+    </header>
+
+    <main class="container page-content">
+        <!-- Summary Metrics -->
+        <section class="stats-grid" aria-label="Inventory summary">
+            <article class="stat-card">
+                <span class="stat-label">Products Shown</span>
+                <strong class="stat-value" id="statCount">0</strong>
+            </article>
+            <article class="stat-card">
+                <span class="stat-label">Categories</span>
+                <strong class="stat-value" id="statCategories">0</strong>
+            </article>
+            <article class="stat-card">
+                <span class="stat-label">Units in Stock</span>
+                <strong class="stat-value" id="statUnits">0</strong>
+            </article>
+            <article class="stat-card">
+                <span class="stat-label">Inventory Value</span>
+                <strong class="stat-value" id="statValue">₹0</strong>
+            </article>
+        </section>
+
+        <!-- Search & Filter Toolbar -->
+        <section class="panel toolbar" aria-label="Search and filter products">
+            <div class="field-inline search-field">
+                <label for="searchInput">Search</label>
+                <input
+                    type="search"
+                    id="searchInput"
+                    placeholder="Search by name, SKU, category, or description..."
+                    autocomplete="off"
+                >
+            </div>
+            <div class="field-inline">
+                <label for="categoryFilter">Category</label>
+                <select id="categoryFilter">
+                    <option value="">All Categories</option>
+                </select>
+            </div>
+            <button type="button" id="resetFiltersBtn" class="btn btn-ghost">Reset</button>
+        </section>
+
+        <!-- Product Table -->
+        <section class="panel" aria-label="Product catalog">
+            <div class="panel-header">
+                <h2>Product Inventory</h2>
+                <span id="resultsMeta" class="muted">Loading products...</span>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>SKU</th>
+                            <th>Product</th>
+                            <th>Category</th>
+                            <th class="num">Price</th>
+                            <th class="num">Stock</th>
+                            <th class="actions-col">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productTableBody"></tbody>
+                </table>
+            </div>
+
+            <div id="emptyState" class="empty-state hidden">
+                <h3>No matching products found</h3>
+                <p>Try clearing your search or add a new product to the catalog.</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Add / Edit Modal -->
+    <div id="productModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 id="modalTitle">Add Product</h2>
+                <button type="button" class="icon-close" data-close="productModal" aria-label="Close modal">×</button>
+            </div>
+
+            <form id="productForm" novalidate>
+                <input type="hidden" id="productId">
+
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="skuInput">SKU *</label>
+                        <input type="text" id="skuInput" name="sku" placeholder="e.g. ELEC-501" maxlength="24" required>
+                        <span class="field-error" data-error="sku"></span>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="categoryInput">Category *</label>
+                        <input type="text" id="categoryInput" name="category" placeholder="e.g. Electronics" maxlength="50" required>
+                        <span class="field-error" data-error="category"></span>
+                    </div>
+
+                    <div class="form-field full">
+                        <label for="nameInput">Product Name *</label>
+                        <input type="text" id="nameInput" name="name" placeholder="e.g. Wireless Mouse" maxlength="100" required>
+                        <span class="field-error" data-error="name"></span>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="priceInput">Price (₹) *</label>
+                        <input type="number" id="priceInput" name="price" placeholder="999" min="0.01" step="0.01" required>
+                        <span class="field-error" data-error="price"></span>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="stockInput">Stock Quantity *</label>
+                        <input type="number" id="stockInput" name="stock" placeholder="10" min="0" step="1" required>
+                        <span class="field-error" data-error="stock"></span>
+                    </div>
+
+                    <div class="form-field full">
+                        <label for="descriptionInput">Description</label>
+                        <textarea id="descriptionInput" name="description" rows="3" maxlength="400" placeholder="Short product description (optional)"></textarea>
+                        <span class="field-error" data-error="description"></span>
+                    </div>
+                </div>
+
+                <div class="form-alert hidden" id="formAlert"></div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" data-close="productModal">Cancel</button>
+                    <button type="submit" id="saveProductBtn" class="btn btn-primary">Save Product</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- View Single Product Modal -->
+    <div id="viewModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="viewTitle">
+        <div class="modal-card modal-compact">
+            <div class="modal-header">
+                <h2 id="viewTitle">Product Details</h2>
+                <button type="button" class="icon-close" data-close="viewModal" aria-label="Close modal">×</button>
+            </div>
+            <dl id="viewDetails" class="detail-list"></dl>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-close="viewModal">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="deleteModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="deleteTitle">
+        <div class="modal-card modal-compact">
+            <div class="modal-header">
+                <h2 id="deleteTitle">Delete Product</h2>
+                <button type="button" class="icon-close" data-close="deleteModal" aria-label="Close modal">×</button>
+            </div>
+            <p class="delete-copy">
+                Are you sure you want to remove <strong id="deleteProductName"></strong>? This action cannot be undone.
+            </p>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost" data-close="deleteModal">Cancel</button>
+                <button type="button" id="confirmDeleteBtn" class="btn btn-danger">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+    <footer class="footer">
+        <p>CatalogFlow · Built from scratch by Prakhar Kumar Sahu · Node.js, Express.js, HTML, CSS &amp; JavaScript</p>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>
